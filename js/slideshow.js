@@ -1,5 +1,7 @@
 // Indicates manual (true) or automatic (false) slideshow
 var MANUAL_SLIDESHOW = false;
+// Indicates slideshow development mode
+var SLIDESHOW_DEVMODE = false;
 // Automatic slideshow interval in milliseconds
 var SLIDESHOW_INTERVAL = 3000;
 // Indicates audio (true) or no audio (false) during slideshow
@@ -27,24 +29,26 @@ var isMobileDevice = false;
 // Allow for override of default behavior in URL via query parameters
 if ("URLSearchParams" in window) {
   var urlParams = new URLSearchParams(window.location.search);
-  var urlParam = urlParams.get('mode');
-  if (urlParam === 'manual') {
+  var urlParam = urlParams.get("mode");
+  if (urlParam === "manual") {
     MANUAL_SLIDESHOW = true;
+  } else if (urlParam === "dev") {
+    SLIDESHOW_DEVMODE = true;
   }
-  urlParam = urlParams.get('interval');
+  urlParam = urlParams.get("interval");
   if (/^\d+$/.test(urlParam)) {
     SLIDESHOW_INTERVAL = parseInt(urlParam, 10);
   }
-  urlParam = urlParams.get('audio');
-  if (urlParam === 'off') {
+  urlParam = urlParams.get("audio");
+  if (urlParam === "off") {
     SLIDESHOW_AUDIO = false;
   }
-  urlParam = urlParams.get('from');
+  urlParam = urlParams.get("from");
   if (/^\d+$/.test(urlParam)) {
     SLIDESHOW_INDEX_FROM = parseInt(urlParam, 10);
     if (isNaN(SLIDESHOW_INDEX_FROM) || SLIDESHOW_INDEX_FROM < 0) SLIDESHOW_INDEX_FROM = -1;
   }
-  urlParam = urlParams.get('to');
+  urlParam = urlParams.get("to");
   if (/^\d+$/.test(urlParam)) {
     SLIDESHOW_INDEX_TO = parseInt(urlParam, 10);
     if (isNaN(SLIDESHOW_INDEX_TO) || SLIDESHOW_INDEX_TO < 0) SLIDESHOW_INDEX_TO = -1;
@@ -64,9 +68,9 @@ function getDescription(path) {
 
   // Process valid paths (must have directory separator and .jpg extension)
   path = decodeURI(path);
-  var index = path.lastIndexOf('/');
-  if (index >= 0 && path.lastIndexOf('.jpg') > index) {
-    var file = path.substring(index + 1, path.lastIndexOf('.'));
+  var index = path.lastIndexOf("/");
+  if (index >= 0 && path.lastIndexOf(".jpg") > index) {
+    var file = path.substring(index + 1, path.lastIndexOf("."));
 
     // File begins with "nnn_" for slides
     if (/^[0-9]{3}_/.test(file)) {
@@ -84,19 +88,19 @@ function getDescription(path) {
       // Continue processing if recognized picture name
       if (result.length > 0) {
         // Handle description if present
-        index = file.indexOf('-', result.length + 4);
+        index = file.indexOf("-", result.length + 4);
         if (index >= 0) {
           // Picture description is everything after "-"
           var desc = file.substring(index + 1);
 
           // Replace underscores with spaces
-          result = result + " - " + desc.replace(/_/g, ' ');
+          result = result + " - " + desc.replace(/_/g, " ");
 
           // Replace special characters ("[*]") with HTML entity names ("&*;")
-          index = file.indexOf('[');
-          if (index >= 0 && index < file.indexOf(']')) {
-            result = result.replace(/\[/g, '&');
-            result = result.replace(/\]/g, ';');
+          index = file.indexOf("[");
+          if (index >= 0 && index < file.indexOf("]")) {
+            result = result.replace(/\[/g, "&");
+            result = result.replace(/\]/g, ";");
           }
         }
       }
@@ -130,6 +134,18 @@ function getDescription(path) {
   return result;
 }
 
+// createImgElement creates image element (HTMLImageElement instance)
+function createImgElement(src, alt, style, attrs, epitaph) {
+  var imgElem = document.createElement("img");
+  imgElem.src = src;
+  imgElem.alt = alt;
+  imgElem.className = "tripPix";
+  imgElem.style = style;
+  if (attrs != null) imgElem.deb_attrs = attrs;
+  if (epitaph != null) imgElem.deb_rip = epitaph;
+  return imgElem;
+}
+
 // SPECIAL CASE: GitHub
 function getRegion(dir) {
   var region = "";
@@ -140,67 +156,36 @@ function getRegion(dir) {
 }
 
 // preloadSlideshow adds title and preloaded slides to slideshow
-function preloadSlideshow(targetElement, titleSlide, filtered_slides) {
+function preloadSlideshow(targetElement, titleSlide, filtered_slides, display_rip) {
   // Add title to slideshow
-  var imgElem = document.createElement('img');
-  imgElem.src = titleSlide == null ? "QUERY/title.jpg" : titleSlide;
-  imgElem.alt = "Title";
-  imgElem.className = "tripPix";
-  imgElem.style = "width:95%;height:71%;";
-  targetElement.appendChild(imgElem);
+  targetElement.appendChild(createImgElement(titleSlide == null ? "QUERY/title.jpg" : titleSlide,
+    "Title", "width:95%;height:71%;"));
 
   // Add initial matching slides to slideshow
   var numPreload = filtered_slides.length > SLIDESHOW_PRELOAD ? SLIDESHOW_PRELOAD : filtered_slides.length;
   for (var i = 0; i < numPreload; i++) {
     var slide = filtered_slides[i];
-    imgElem = document.createElement('img');
-    imgElem.src = getRegion(slide.dir) + "/" + slide.dir + "/" + slide.file + ".jpg";
-    imgElem.alt = 'Slide';
-    // DEBUG: Uncomment following line along with 'document.getElementById("slideName").innerHTML =' lines below
-    // imgElem.deb_attrs = slide.attrs;
-    imgElem.className = 'tripPix';
-    imgElem.style = slide.style;
-    targetElement.appendChild(imgElem);
+    targetElement.appendChild(createImgElement(getRegion(slide.dir) + "/" + slide.dir + "/" + slide.file + ".jpg",
+      "Slide", slide.style, SLIDESHOW_DEVMODE ? slide.attrs : null,
+      slide.hasOwnProperty("epitaph") && display_rip ? slide.epitaph : null));
   }
 }
 
 // loadSlideshow asynchronously adds non-preloaded slides and credits to slideshow
-async function loadSlideshow(targetElement, filtered_slides) {
-  var imgElem;
-
+async function loadSlideshow(targetElement, filtered_slides, display_rip) {
   // Add matching slides to slideshow, if any
   for (var i = SLIDESHOW_PRELOAD; i < filtered_slides.length; i++) {
     var slide = filtered_slides[i];
-    imgElem = document.createElement('img');
-    imgElem.src = getRegion(slide.dir) + "/" + slide.dir + "/" + slide.file + ".jpg";
-    imgElem.alt = 'Slide';
-    // DEBUG: Uncomment following line along with 'document.getElementById("slideName").innerHTML =' lines below
-    // imgElem.deb_attrs = slide.attrs;
-    imgElem.className = 'tripPix';
-    imgElem.style = slide.style;
-    targetElement.appendChild(imgElem);
+    targetElement.appendChild(createImgElement(getRegion(slide.dir) + "/" + slide.dir + "/" + slide.file + ".jpg",
+      "Slide", slide.style, SLIDESHOW_DEVMODE ? slide.attrs : null,
+      slide.hasOwnProperty("epitaph") && display_rip ? slide.epitaph : null));
   }
 
   // Add credits to slideshow
-  imgElem = document.createElement('img');
-  imgElem.src = "images/theend1.jpg";
-  imgElem.alt = "Credit";
-  imgElem.className = "tripPix";
-  imgElem.style = "width:95%;height:71%;";
-  targetElement.appendChild(imgElem);
-  imgElem = document.createElement('img');
-  imgElem.src = "images/theend2.jpg";
-  imgElem.alt = "Credit";
-  imgElem.className = "tripPix";
-  imgElem.style = "width:95%;height:71%;";
-  targetElement.appendChild(imgElem);
+  targetElement.appendChild(createImgElement("images/theend1.jpg", "Credit", "width:95%;height:71%;"));
+  targetElement.appendChild(createImgElement("images/theend2.jpg", "Credit", "width:95%;height:71%;"));
   if (SLIDESHOW_AUDIO) {
-    imgElem = document.createElement('img');
-    imgElem.src = "images/theend3.jpg";
-    imgElem.alt = "Credit";
-    imgElem.className = "tripPix";
-    imgElem.style = "width:95%;height:71%;";
-    targetElement.appendChild(imgElem);
+    targetElement.appendChild(createImgElement("images/theend3.jpg", "Credit", "width:95%;height:71%;"));
   }
 }
 
@@ -209,9 +194,9 @@ function reduceSlideshow() {
   // Start at end so that remove() does not affect index
   for (var i = slideshowElems.length - 1; i > -1; i--) {
     var path = slideshowElems[i].src;
-    var index = path.lastIndexOf('/');
-    if (index >= 0 && path.lastIndexOf('.jpg') > index) {
-      var file = path.substring(index + 1, path.lastIndexOf('.'));
+    var index = path.lastIndexOf("/");
+    if (index >= 0 && path.lastIndexOf(".jpg") > index) {
+      var file = path.substring(index + 1, path.lastIndexOf("."));
       if (/^[0-9]{3}_/.test(file)) {
         num = parseInt(file.substring(0, 3), 10);
         if (!isNaN(num)) {
@@ -312,11 +297,16 @@ function showPic(n) {
   slideshowElems[slideIndex-1].style.display = "block";
 
   // Set slide description
-  document.getElementById("slideName").innerHTML = getDescription(slideshowElems[slideIndex-1].src);
-  // DEBUG: Uncomment following lines along with 'imgElem.deb_attrs = slide.attrs;' lines above
-  // document.getElementById("slideName").innerHTML = (slideshowElems[slideIndex-1].alt == 'Slide')
-  //   ? getDescription(slideshowElems[slideIndex-1].src) + '<br><font size="-1" color="blue">[' + (slideshowElems[slideIndex-1].deb_attrs || '') + '] (#' + (slideIndex-1) + '/' + (slideshowElems.length-4) + ')</font>'
-  //   : "";
+  if (slideshowElems[slideIndex-1].alt == "Slide") {
+    document.getElementById("slideName").innerHTML = getDescription(slideshowElems[slideIndex-1].src)
+      + (slideshowElems[slideIndex-1].deb_rip != null
+        ? ('<br><font color="red">R.I.P. ' + slideshowElems[slideIndex-1].deb_rip + '</font>') : "")
+      + (slideshowElems[slideIndex-1].deb_attrs != null
+        ? ('<br><font size="-1" color="blue">[' + slideshowElems[slideIndex-1].deb_attrs + '] (#'
+          + (slideIndex-1) + '/' + (slideshowElems.length - (SLIDESHOW_AUDIO ? 4 : 3)) + ')</font>') : "");
+  } else {
+    document.getElementById("slideName").innerHTML = "";
+  }
 }
 
 // slideshow runs automatic slideshow
@@ -332,13 +322,13 @@ function slideshow() {
 // Handle left arrow, right arrow and pause keys
 document.onkeydown = function(event) {
   switch (event.key) {
-    case 'ArrowLeft':
+    case "ArrowLeft":
       changePic(-1);
       break;
-    case 'ArrowRight':
+    case "ArrowRight":
       changePic(1);
       break;
-    case 'Escape':
+    case "Escape":
       if (!MANUAL_SLIDESHOW) {
         toggleFlow(document.getElementById("buttonPlayPause"));
       }
@@ -352,10 +342,10 @@ if (SLIDESHOW_AUDIO) {
   slideshowSound = new Audio("media/audio.mp3");
 
   // Set audio object to loop
-  if (typeof slideshowSound.loop == 'boolean') {
+  if (typeof slideshowSound.loop == "boolean") {
     slideshowSound.loop = true;
   } else {
-    slideshowSound.addEventListener('ended', function() {
+    slideshowSound.addEventListener("ended", function() {
       this.currentTime = 0;
       this.play();
     }, false);
@@ -383,11 +373,11 @@ function setPicDimensions() {
   }
 
   // Set innerTable dimensions (a square) to smallest dimension
-  document.getElementById("innerTable").style.width = minDim + 'px';
-  document.getElementById("innerTable").style.height = minDim + 'px';
+  document.getElementById("innerTable").style.width = minDim + "px";
+  document.getElementById("innerTable").style.height = minDim + "px";
 
   // Set slideName width to smaller than innerTable width
-  document.getElementById("slideName").style.width = (minDim-2) + 'px';
+  document.getElementById("slideName").style.width = (minDim-2) + "px";
 }
 
 // Handle window load

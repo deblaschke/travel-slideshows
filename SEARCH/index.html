@@ -60,6 +60,16 @@
         return msg;
       }
 
+      // slideshowSearchHelp opens window with helping information
+      function slideshowSearchHelp() {
+        // Get parent window position
+        var xParent = window.screenX || window.screenLeft;
+        var yParent = window.screenY || window.screenTop;
+
+        // Open child (help) window relative to parent
+        window.open("SEARCH/help.html", "_blank", `width=500,height=400,left=${xParent+100},top=${yParent+100},resizable=true,menubar=no,toolbar=no,status=no`);
+      }
+
       // slideshowSearch runs slideshow based on filterd search results
       function slideshowSearch() {
         // Start with all available slides
@@ -105,7 +115,7 @@
               }
 
               // Perform case-insensitive search NOT including slide number
-              var regexObj = new RegExp(regexPattern, 'i');
+              var regexObj = new RegExp(regexPattern, "i");
               if (negativeSearch) {
                 filtered_slides = filtered_slides.filter(slide => !regexObj.test(slide.file.substring(4)));
               } else {
@@ -174,7 +184,7 @@
           var urlParams = new URLSearchParams(window.location.search);
 
           // Handle search text query parameter
-          var urlParam = urlParams.get('text');
+          var urlParam = urlParams.get("text");
           if (urlParam != null) {
             if (/^!?[0-9A-Za-z\s]+$/.test(urlParam)) {
               inputText = urlParam;
@@ -185,7 +195,7 @@
           }
 
           // Handle search state query parameter
-          urlParam = urlParams.get('state');
+          urlParam = urlParams.get("state");
           if (urlParam != null) {
             if (all_states.has(urlParam.toUpperCase()) ||
                 all_states_canada.has(urlParam.toUpperCase()) ||
@@ -213,7 +223,7 @@
       // addDropdownElementsFromMap is addDropdownElements worker
       function addDropdownElementsFromMap(mapStates, dropdownElem) {
         mapStates.forEach((value, key) => {
-          var option = document.createElement('option');
+          var option = document.createElement("option");
           option.value = key;
           option.textContent = value.name;
           dropdownElem.appendChild(option);
@@ -226,14 +236,14 @@
         addDropdownElementsFromMap(all_states, dropdownElem);
 
         // Add Canadian provinces
-        var option = document.createElement('option');
+        var option = document.createElement("option");
         option.textContent = "Canada";
         option.disabled = true;
         dropdownElem.appendChild(option);
         addDropdownElementsFromMap(all_states_canada, dropdownElem);
 
         // Add other areas
-        option = document.createElement('option');
+        option = document.createElement("option");
         option.textContent = "Other";
         option.disabled = true;
         dropdownElem.appendChild(option);
@@ -251,11 +261,12 @@
       <tr>
         <td>
           <span id="searchBar">
-            <input type="text" id="inputText" placeholder="Enter text" title="Search text">
+            <input type="text" id="inputText" placeholder="Enter text" title="Search text" autofocus>
             <select id="inputState" title="State list">
               <option value="">Select state</option>
             </select>
             <button onclick="slideshowSearch()" id="buttonSearch" title="Search">&#x1F50D;</button>
+<!--        <button onclick="slideshowSearchHelp()" id="buttonHelp" title="Help" style="padding: 0;"><font size="+1" color="blue">&#9432;</font></button> -->
             <span id="searchResults"></span>
           </span>
         </td>
@@ -286,7 +297,7 @@
       // Code is placed here so that the necessary elements (searchResults, inputText, etc.) have
       // been defined when it runs
       document.getElementById("inputText").addEventListener("keydown", (event) => {
-        if (event.key === 'Enter') {
+        if (event.key === "Enter") {
           event.preventDefault();
           slideshowSearch();
         }

@@ -62,23 +62,26 @@
         "barn",     // barns
         "beam",     // sunbeams
         "boat",     // boats
-        "fall",     // Autumn colors
+        "bridge",   // bridges
         "church",   // churches
         "cloud",    // clouds not already in "sun" or "storm"
+        "fall",     // Autumn colors
         "flower",   // flowers
         "fog",      // fog
         "frame",    // framed
+        "light",    // lighthouses
         "moon",     // moon
         "night",    // nighttime/sundown time exposure
         "plane",    // airplanes
         "rainbow",  // rainbows
         "reflect",  // reflections
+        "rip",      // R.I.P.
         "shadow",   // shadows
         "smoke",    // smoke
         "storm",    // rain, lightning, funnels, etc.
         "sun",      // sunrise or sunset
-        "track",    // train tracks
         "time",     // daytime/sunup time expsoure
+        "track",    // train tracks
         "train",    // trains
         "whirl",    // dust devils, funnels
         "wind",     // windmills, windpumps, windfarms
@@ -96,6 +99,69 @@
 
       // slideshowQuery runs slideshow based on filterd search results obtained from query parameters
       function slideshowQuery(trip, text, state, attrs, titleText, titleSlide) {
+        // Verify contents of all_slides.js in development mode
+        if (SLIDESHOW_DEVMODE) {
+          // console.log("Beginning all_slides.js sanity check...");
+          var uniqueAttrs = [];
+          var errors = [];
+
+          for (var i = 0; i < all_slides.length; i++) {
+            var slide = all_slides[i];
+
+            if (!slide.hasOwnProperty("dir")) {
+              errors.push("slide[" + i + "] missing dir property");
+            } else if (!all_trips.has(slide.dir)) {
+              errors.push("slide[" + i + "] has invalid dir property: " + slide.dir);
+            }
+
+            if (!slide.hasOwnProperty("file")) {
+              errors.push("slide[" + i + "] missing file property");
+            }
+
+            if (!slide.hasOwnProperty("state")) {
+              errors.push("slide[" + i + "] missing state property");
+            } else if (!all_states.has(slide.state) && !all_states_canada.has(slide.state) && !all_states_other.has(slide.state)) {
+              errors.push("slide[" + i + "] has invalid state property: " + slide.state);
+            }
+
+            if (!slide.hasOwnProperty("attrs")) {
+              errors.push("slide[" + i + "] missing attrs property");
+            } else {
+              var slideAttrsWords =  slide.attrs.trim().split(/\s+/);
+              var checkOrder = true;
+              for (var j = 0; j < slideAttrsWords.length; j++) {
+                if (!uniqueAttrs.includes(slideAttrsWords[j])) {
+                  uniqueAttrs.push(slideAttrsWords[j]);
+                }
+                if (!validAttrs.includes(slideAttrsWords[j])) {
+                  errors.push("slide[" + i + "] has invalid attr: " + slideAttrsWords[j]);
+                  checkOrder = false;
+                }
+              }
+              if (checkOrder && !/^(east|rockies|west|overseas)( grtlks| washdc)?( fave)?( animal)?( backlit)?( barn)?( beam)?( boat)?( bridge)?( church)?( cloud)?( fall)?( flower)?( fog)?( frame)?( light)?( moon)?( night)?( plane)?( rainbow)?( reflect)?( rip)?( shadow)?( smoke)?( storm)?( sun)?( time)?( track)?( train)?( whirl)?( wind)?( air| rail| road| water)?$/.test(slide.attrs)) {
+                errors.push("slide[" + i + "] has attrs property out of order: " + slide.attrs);
+              }
+            }
+
+            if (!slide.hasOwnProperty("style")) {
+              errors.push("slide[" + i + "] missing style property");
+            } else if (!/width:[0-9]{2}%;/.test(slide.style) && !/height:[0-9]{2}%;/.test(slide.style)) {
+              errors.push("slide[" + i + "] has invalid style property: " + slide.style);
+            }
+          }
+
+          for (var i = 0; i < validAttrs.length; i++) {
+            if (!uniqueAttrs.includes(validAttrs[i])) {
+              errors.push("valid attribute " + validAttrs[i] + " not used");
+            }
+          }
+
+          if (errors.length > 0) {
+            alert(errors.join("\n"));
+          }
+          // console.log("...finished sanity checking " + all_slides.length + " slides with " + errors.length + " errors");
+        }
+
         // Start with all available slides
         var filtered_slides = all_slides;
 
@@ -127,10 +193,12 @@
         }
 
         // Filter slides based on attributes, if provided
+        var display_rip = false;
         if (attrs != null && attrs.length > 0) {
           var attrWords = attrs.trim().split(/\s+/);
           for (var i = 0; i < attrWords.length; i++) {
             filtered_slides = filtered_slides.filter(slide => slide.attrs.includes(attrWords[i]));
+            display_rip = display_rip || attrWords[i] == "rip";
           }
         }
 
@@ -153,16 +221,13 @@
           }
 
           // Perform case-insensitive search NOT including slide number
-          var regexObj = new RegExp(regexPattern, 'i');
+          var regexObj = new RegExp(regexPattern, "i");
           if (negativeSearch) {
             filtered_slides = filtered_slides.filter(slide => !regexObj.test(slide.file.substring(4)));
           } else {
             filtered_slides = filtered_slides.filter(slide => regexObj.test(slide.file.substring(4)));
           }
         }
-
-        // DEBUG> Display number of filtered slides
-        // console.log("There are " + filtered_slides.length + " pictures in this slideshow");
 
         var targetElement = document.getElementById("slideContent");
 
@@ -187,10 +252,10 @@
         // Query results just right, start slideshow
         else {
           // Synchronously add title and preloaded slides to slideshow
-          preloadSlideshow(targetElement, titleSlide, filtered_slides);
+          preloadSlideshow(targetElement, titleSlide, filtered_slides, display_rip);
 
           // Asynchronously add non-preloaded slides and credits to slideshow
-          loadSlideshow(targetElement, filtered_slides);
+          loadSlideshow(targetElement, filtered_slides, display_rip);
 
           // Initiate slideshow
           slideIndex = 0;
@@ -215,7 +280,7 @@
           var urlParams = new URLSearchParams(window.location.search);
 
           // Handle search trip query parameter
-          var urlParam = urlParams.get('trip');
+          var urlParam = urlParams.get("trip");
           if (urlParam != null) {
             if (all_trips.has(urlParam)) {
               inputTrip = urlParam;
@@ -226,7 +291,7 @@
           }
 
           // Handle search text query parameter
-          urlParam = urlParams.get('text');
+          urlParam = urlParams.get("text");
           if (urlParam != null) {
             if (/^!?[0-9A-Za-z\s]+$/.test(urlParam)) {
               inputText = urlParam;
@@ -237,7 +302,7 @@
           }
 
           // Handle search state query parameter
-          urlParam = urlParams.get('state');
+          urlParam = urlParams.get("state");
           if (urlParam != null) {
             if (all_states.has(urlParam.toUpperCase()) ||
                 all_states_canada.has(urlParam.toUpperCase()) ||
@@ -250,7 +315,7 @@
           }
 
           // Handle search attributes query parameter
-          urlParam = urlParams.get('attrs');
+          urlParam = urlParams.get("attrs");
           if (urlParam != null) {
             if (/^[A-Za-z\s]+$/.test(urlParam)) {
               var words = urlParam.trim().split(/\s+/);
@@ -275,10 +340,10 @@
           }
 
           // Handle undocumented compilations query parameter
-          urlParam = urlParams.get('comp');
+          urlParam = urlParams.get("comp");
           if (urlParam != null) {
             switch (urlParam) {
-              case 'fave':
+              case "fave":
                 // Special case regional faves
                 if (["east","overseas","rockies","west"].includes(inputAttrs)) {
                   inputAttrs += " fave";
@@ -288,39 +353,39 @@
                 urlParams.set("titleText", "Dave's Faves");
                 urlParams.set("titleSlide", "MULTIYR/title_faves.jpg");
                 break;
-              case 'germany':
+              case "germany":
                 inputState = "DEU";
                 urlParams.set("titleText", "Germany");
                 urlParams.set("titleSlide", "MULTIYR/title_germany.jpg");
                 break;
-              case 'glacier':
+              case "glacier":
                 inputText = "Glacier National Park";
                 inputState = "MT";
                 urlParams.set("titleText", "Glacier National Park");
                 urlParams.set("titleSlide", "MULTIYR/title_glacier.jpg");
                 break;
-              case 'grtlks':
+              case "grtlks":
                 inputAttrs = "grtlks";
                 urlParams.set("titleText", "Great Lakes Region");
                 urlParams.set("titleSlide", "MULTIYR/title_greatlakes.jpg");
                 break;
-              case 'mighty5':
+              case "mighty5":
                 inputText = "National Park";
                 inputState = "UT";
                 urlParams.set("titleText", "Utah's Mighty 5");
                 urlParams.set("titleSlide", "MULTIYR/title_mighty5.jpg");
                 break;
-              case 'washdc':
+              case "washdc":
                 inputAttrs = "washdc";
                 urlParams.set("titleText", "Washington, D.C. Area");
                 urlParams.set("titleSlide", "MULTIYR/title_washingtondc.jpg");
                 break;
-              case 'yellowstone':
+              case "yellowstone":
                 inputText = "Yellowstone National Park";
                 urlParams.set("titleText", "Yellowstone National Park");
                 urlParams.set("titleSlide", "MULTIYR/title_yellowstone.jpg");
                 break;
-              case 'yosemite':
+              case "yosemite":
                 inputText = "Yosemite National Park";
                 urlParams.set("titleText", "Yosemite National Park");
                 urlParams.set("titleSlide", "MULTIYR/title_yosemite.jpg");
