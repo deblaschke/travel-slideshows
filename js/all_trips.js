@@ -59,4 +59,5 @@ var all_trips = new Map([
   [ "2024LosAngeles",    { "title" : "2024 Concert Trip", "region" : "west" }],
   [ "2024-25Trip",       { "title" : "2024-25 Winter Vacation", "region" : "west" }],
   [ "2025-26SanDiego",   { "title" : "2025-26 Bowl Trip", "region" : "west" }],
+  [ "2026Trip",          { "title" : "2026 Summer Vacation", "region" : "east" }],
 ]);

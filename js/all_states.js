@@ -48,7 +48,7 @@ var all_states = new Map([
   [ "VA", { "name" : "Virginia" }],
   [ "WA", { "name" : "Washington" }],
   [ "WI", { "name" : "Wisconsin" }],
-//[ "WV", { "name" : "West Virginia" }],
+  [ "WV", { "name" : "West Virginia" }],
   [ "WY", { "name" : "Wyoming" }],
 ]);
 

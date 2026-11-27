@@ -99,8 +99,12 @@ function getDescription(path) {
           // Replace special characters ("[*]") with HTML entity names ("&*;")
           index = file.indexOf("[");
           if (index >= 0 && index < file.indexOf("]")) {
-            result = result.replace(/\[/g, "&");
-            result = result.replace(/\]/g, ";");
+            if (file.slice(0, 7) == "[quest]") {
+              result = result.replace(/\[quest]/g, "?");
+            } else {
+              result = result.replace(/\[/g, "&");
+              result = result.replace(/\]/g, ";");
+            }
           }
         }
       }

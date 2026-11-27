@@ -69,8 +69,10 @@
         "flower",   // flowers
         "fog",      // fog
         "frame",    // framed
+        "fungi",    // mushrooms, lichen, etc.
         "light",    // lighthouses
         "moon",     // moon
+        "mural",    // mural
         "night",    // nighttime/sundown time exposure
         "plane",    // airplanes
         "rainbow",  // rainbows
@@ -138,7 +140,7 @@
                   checkOrder = false;
                 }
               }
-              if (checkOrder && !/^(east|rockies|west|overseas)( grtlks| washdc)?( fave)?( animal)?( backlit)?( barn)?( beam)?( boat)?( bridge)?( church)?( cloud)?( fall)?( flower)?( fog)?( frame)?( light)?( moon)?( night)?( plane)?( rainbow)?( reflect)?( rip)?( shadow)?( smoke)?( storm)?( sun)?( time)?( track)?( train)?( whirl)?( wind)?( air| rail| road| water)?$/.test(slide.attrs)) {
+              if (checkOrder && !/^(east|rockies|west|overseas)( grtlks| washdc)?( fave)?( animal)?( backlit)?( barn)?( beam)?( boat)?( bridge)?( church)?( cloud)?( fall)?( flower)?( fog)?( frame)?( fungi)?( light)?( moon)?( mural)?( night)?( plane)?( rainbow)?( reflect)?( rip)?( shadow)?( smoke)?( storm)?( sun)?( time)?( track)?( train)?( whirl)?( wind)?( air| rail| road| water)?$/.test(slide.attrs)) {
                 errors.push("slide[" + i + "] has attrs property out of order: " + slide.attrs);
               }
             }
